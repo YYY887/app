@@ -1,0 +1,1541 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>后台管理面板</title>
+    <!-- 引入 Font Awesome 图标库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- 内部样式表 -->
+    <style>
+        /* 全局样式和变量 */
+        :root {
+            --bg-dark: #1a1a1a; /* 更深的主背景 */
+            --bg-card: #2c2c2c; /* 卡片和区块背景 */
+            --text-primary: #e0e0e0; /* 主要文本颜色 */
+            --text-secondary: #a0a0a0; /* 次要文本颜色 */
+            --accent-color: #007bff; /* 主题强调色 (蓝色) */
+            --border-color: #444; /* 边框颜色 */
+            --success-color: #28a745; /* 成功绿色 */
+            --error-color: #dc3545; /* 错误红色 */
+            --warning-color: #ffc107; /* 警告黄色 */
+            --info-color: #17a2b8; /* 信息蓝色 */
+            --mobile-nav-height: 60px; /* 移动端底部导航栏高度 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* 布局 */
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+            flex-direction: column; /* 默认垂直布局，为移动端准备 */
+        }
+
+        /* 桌面端侧边栏 */
+        .desktop-sidebar {
+            width: 250px;
+            background-color: var(--bg-card);
+            padding: 20px;
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            z-index: 900;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--accent-color);
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px; /* 菜单项间距 */
+            flex-grow: 1; /* 让导航菜单填充剩余空间 */
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 15px 20px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s, color 0.2s, transform 0.1s;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            width: 100%; /* 确保按钮填充宽度 */
+        }
+
+        .nav-item:hover {
+            background-color: #3a3a3a;
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+
+        .nav-item.active {
+            background-color: var(--accent-color);
+            color: var(--text-primary);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.2);
+        }
+
+        .nav-item.active:hover {
+            background-color: #0056b3; /* 更深的蓝色 */
+        }
+
+        .nav-item i {
+            font-size: 18px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex-grow: 1;
+            margin-left: 250px; /* 留出桌面端侧边栏空间 */
+            padding: 30px;
+            transition: margin-left 0.3s ease-in-out, padding-bottom 0.3s ease-in-out;
+        }
+
+        /* 顶部标题栏 */
+        .header {
+            background-color: var(--bg-card); /* 添加背景色 */
+            padding: 20px 30px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky; /* 顶部固定 */
+            top: 0;
+            z-index: 800;
+        }
+        .header h1 {
+            margin: 0; /* 移除默认外边距 */
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .header-logout-btn {
+            display: block; /* 默认桌面端显示 */
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section-container {
+            background-color: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px; /* 更圆润的边角 */
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 12px 25px; /* 更大的点击区域 */
+            border: none;
+            border-radius: 8px; /* 更圆润的边角 */
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            white-space: nowrap;
+            text-transform: uppercase; /* 按钮文字大写 */
+            font-size: 15px;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: var(--text-primary);
+            box-shadow: 0 4px 8px rgba(0, 123, 255, 0.2);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: var(--text-secondary);
+            color: var(--bg-dark);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #888;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: #333; /* 黑色文字 */
+            box-shadow: 0 4px 8px rgba(255, 193, 7, 0.2);
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            background-color: #e0a800;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 193, 7, 0.3);
+        }
+
+        .btn-danger {
+            background-color: var(--error-color);
+            color: var(--text-primary);
+            box-shadow: 0 4px 8px rgba(220, 53, 69, 0.2);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(220, 53, 69, 0.3);
+        }
+
+        /* Add new button in sections */
+        .add-new-btn {
+            display: block; /* 块级元素 */
+            margin-top: 20px;
+            width: 100%; /* 全宽 */
+            text-align: center;
+        }
+
+        /* 模态弹窗表单样式 */
+        .modal-form-container input,
+        .modal-form-container textarea,
+        .modal-form-container select {
+            width: 100%;
+            padding: 14px; /* 更大的输入框 */
+            margin-bottom: 15px;
+            background-color: #3a3a3a;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .modal-form-container input:focus,
+        .modal-form-container textarea:focus,
+        .modal-form-container select:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+        }
+
+        .modal-form-container textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .modal-form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-wrap: wrap; /* 适应小屏幕 */
+        }
+
+        .modal-form-container .btn {
+            width: auto;
+            min-width: 120px; /* 最小宽度 */
+        }
+
+        /* 状态提示 */
+        .loading {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 20px;
+        }
+        .loading i {
+            margin-right: 10px;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .status-dot.online { background-color: var(--success-color); }
+        .status-dot.offline { background-color: var(--error-color); }
+        .status-dot.warning { background-color: var(--warning-color); }
+
+        /* Toast 提示样式 */
+        #toastContainer {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            animation: fadeInOut 4s forwards;
+            min-width: 280px;
+            max-width: 380px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast i {
+            font-size: 18px;
+        }
+
+        .toast-success { background-color: var(--success-color); }
+        .toast-error { background-color: var(--error-color); }
+        .toast-warning { background-color: var(--warning-color); color: #333; }
+        .toast-info { background-color: var(--info-color); }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-20px); }
+            10% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+
+        /* 模态弹窗通用样式 (包含确认弹窗和登录弹窗) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); /* 半透明黑色背景 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+
+        .modal-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: var(--bg-card);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 450px; /* 默认宽度 */
+            width: 90%;
+            transform: translateY(-20px);
+            transition: transform 0.3s ease-in-out;
+            border: 1px solid var(--border-color);
+            position: relative; /* 确保内部元素定位正确 */
+        }
+
+        .modal-overlay.visible .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-content h3 {
+            color: var(--text-primary);
+            margin-bottom: 15px;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .modal-content p {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            line-height: 1.8;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px; /* 增加与表单的间距 */
+        }
+
+        /* 模态弹窗内表单的特定样式 */
+        #loginForm input,
+        #appFormModal .modal-form-container input,
+        #appFormModal .modal-form-container textarea,
+        #appFormModal .modal-form-container select {
+            margin-bottom: 15px;
+        }
+        #loginForm .modal-actions {
+            justify-content: center; /* 登录按钮居中 */
+        }
+
+        /* 模态弹窗关闭按钮 (可选，手动添加) */
+        .modal-close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .modal-close-btn:hover {
+            color: var(--text-primary);
+        }
+
+        /* 分页控件样式 */
+        .pagination-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+        .pagination-controls button {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        .pagination-controls span {
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        /* 应用卡片网格布局 */
+        .app-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* 自动填充，最小宽度280px */
+            gap: 25px; /* 卡片间距 */
+            margin-top: 20px;
+        }
+
+        /* 单个应用卡片样式 */
+        .app-card {
+            background-color: #363636; /* 比背景卡片稍深的颜色 */
+            border-radius: 12px;
+            overflow: hidden; /* 确保图片圆角 */
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid var(--border-color); /* 添加边框 */
+        }
+
+        .app-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .app-card-image {
+            width: 100%;
+            height: 180px; /* 固定图片高度 */
+            object-fit: cover; /* 裁剪以填充区域 */
+            display: block;
+        }
+
+        .app-card-content {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1; /* 让内容区填充剩余空间 */
+        }
+
+        .app-card-title {
+            font-size: 1.3em;
+            color: var(--accent-color);
+            margin-bottom: 8px;
+            word-break: break-word; /* 长名称自动换行 */
+        }
+
+        .app-card-meta {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .app-card-meta i {
+            font-size: 1em;
+        }
+
+        .app-card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: auto; /* 推到底部 */
+            justify-content: flex-end; /* 按钮靠右 */
+            flex-wrap: wrap; /* 适应小屏幕 */
+        }
+        .app-card-actions .btn {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        .app-card-actions .btn-copy {
+            background-color: var(--info-color); /* 信息蓝色 */
+            color: #fff;
+        }
+        .app-card-actions .btn-copy:hover {
+            background-color: #117a8b;
+        }
+
+
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding-bottom: var(--mobile-nav-height); /* 为底部导航栏留出空间 */
+            }
+
+            /* 隐藏桌面端侧边栏 */
+            .desktop-sidebar {
+                display: none;
+            }
+
+            /* 显示移动端底部导航栏 */
+            .mobile-bottom-nav {
+                display: flex;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: var(--mobile-nav-height);
+                background-color: var(--bg-card);
+                border-top: 1px solid var(--border-color);
+                justify-content: space-around;
+                align-items: center;
+                z-index: 950;
+                padding: 0 10px;
+            }
+
+            .mobile-bottom-nav .nav-item {
+                flex: 1;
+                flex-direction: column; /* 图标在上，文字在下 */
+                gap: 5px;
+                font-size: 12px;
+                padding: 8px 5px;
+                border-radius: 0; /* 移除圆角 */
+                text-align: center;
+            }
+            .mobile-bottom-nav .nav-item i {
+                font-size: 20px;
+            }
+            .mobile-bottom-nav .nav-item span {
+                display: block; /* 始终显示文字 */
+                margin-top: 2px;
+                font-size: 11px;
+            }
+            .mobile-bottom-nav .nav-item.active {
+                background-color: transparent; /* 激活时不显示背景色 */
+                color: var(--accent-color); /* 仅改变文字颜色 */
+                box-shadow: none;
+                border-bottom: none; /* 移除底部边框 */
+            }
+            .mobile-bottom-nav .nav-item:hover {
+                background-color: rgba(255, 255, 255, 0.05); /* 轻微悬停效果 */
+                transform: none;
+            }
+
+            /* 调整主内容区内边距和外边距 */
+            .main-content {
+                margin-left: 0; /* 移除左侧外边距 */
+                padding: 15px; /* 减小内边距 */
+                padding-bottom: calc(var(--mobile-nav-height) + 15px); /* 为底部导航留出空间 */
+            }
+
+            /* 移动端顶部标题栏 */
+            .header {
+                padding: 15px; /* 减小内边距 */
+                position: sticky; /* 保持顶部固定 */
+            }
+            .header-logout-btn {
+                display: block; /* 移动端显示登出按钮 */
+                padding: 8px 15px;
+                font-size: 14px;
+            }
+            .header h1 {
+                font-size: 24px;
+            }
+
+            /* 模态弹窗宽度调整 */
+            .modal-content {
+                max-width: 95%; /* 移动端更大宽度 */
+            }
+            .modal-actions {
+                flex-direction: column;
+            }
+            .modal-actions .btn {
+                width: 100%;
+            }
+            #toastContainer {
+                left: 10px;
+                right: 10px;
+                width: auto;
+            }
+            .toast {
+                min-width: unset;
+                max-width: unset;
+                width: 100%;
+            }
+
+            /* 移动端卡片布局调整 */
+            .app-cards-grid {
+                grid-template-columns: 1fr; /* 单列显示 */
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <!-- 顶部标题栏 -->
+    <header class="header">
+        <h3>千木软件管理面板</h3>
+
+    </header>
+
+    <!-- 桌面端侧边栏 -->
+    <aside class="desktop-sidebar">
+        <div class="logo">
+            <h2>管理中心</h2>
+        </div>
+        <nav class="nav-menu">
+            <button class="nav-item active" data-tab="apps">
+                <i class="fas fa-th-large"></i>
+                <span>应用管理</span>
+            </button>
+            <button class="nav-item" data-tab="wallpapers">
+                <i class="fas fa-image"></i>
+                <span>壁纸管理</span>
+            </button>
+        </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 应用管理 Tab 内容 -->
+        <div id="apps" class="tab-content active">
+            <div class="section-container">
+                <h3>应用管理</h3>
+                <button class="btn btn-primary add-new-btn" onclick="showAppModal()">
+                    <i class="fas fa-plus-circle"></i> 添加新应用
+                </button>
+                <div class="app-cards-grid" id="appCardsContainer">
+                    <!-- 应用卡片将在此处加载 -->
+                    <div class="loading" style="grid-column: 1 / -1;">
+                        <i class="fas fa-spinner fa-spin"></i> 加载中...
+                    </div>
+                </div>
+                <!-- 应用分页控件 -->
+                <div class="pagination-controls" id="appPagination">
+                    <button class="btn btn-secondary" id="prevAppPageBtn" onclick="prevAppPage()">上一页</button>
+                    <span id="currentAppPageInfo">1 / 1</span>
+                    <button class="btn btn-secondary" id="nextAppPageBtn" onclick="nextAppPage()">下一页</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 壁纸管理 Tab 内容 -->
+        <div id="wallpapers" class="tab-content">
+            <div class="section-container">
+                <h3>壁纸管理</h3>
+                <!-- 分类筛选器 -->
+                <div style="margin-bottom: 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <label style="color: var(--text-primary); font-weight: bold;">分类筛选:</label>
+                    <select id="wallpaperCategoryFilter" onchange="filterWallpapersByCategory()" style="padding: 8px; border-radius: 5px; background-color: #3a3a3a; border: 1px solid var(--border-color); color: var(--text-primary);">
+                        <option value="">全部分类</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="loadWallpaperCategories()">
+                        <i class="fas fa-sync-alt"></i> 刷新分类
+                    </button>
+                </div>
+                <button class="btn btn-primary add-new-btn" onclick="showWallpaperModal()">
+                    <i class="fas fa-plus-circle"></i> 添加新壁纸
+                </button>
+                <div class="app-cards-grid" id="wallpaperCardsContainer">
+                    <!-- 壁纸卡片将在此处加载 -->
+                    <div class="loading" style="grid-column: 1 / -1;">
+                        <i class="fas fa-spinner fa-spin"></i> 加载中...
+                    </div>
+                </div>
+                <!-- 壁纸分页控件 -->
+                <div class="pagination-controls" id="wallpaperPagination">
+                    <button class="btn btn-secondary" id="prevWallpaperPageBtn" onclick="prevWallpaperPage()">上一页</button>
+                    <span id="currentWallpaperPageInfo">1 / 1</span>
+                    <button class="btn btn-secondary" id="nextWallpaperPageBtn" onclick="nextWallpaperPage()">下一页</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 手机端底部导航栏 -->
+    <nav class="mobile-bottom-nav">
+        <button class="nav-item active" data-tab="apps">
+            <i class="fas fa-th-large"></i>
+            <span>应用</span>
+        </button>
+        <button class="nav-item" data-tab="wallpapers">
+            <i class="fas fa-image"></i>
+            <span>壁纸</span>
+        </button>
+    </nav>
+</div>
+
+<!-- Toast 提示容器 -->
+<div id="toastContainer"></div>
+
+<!-- 自定义确认弹窗 -->
+<div id="customConfirmModal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close-btn" onclick="this.closest('.modal-overlay').classList.remove('visible'); return false;">&times;</button>
+        <h3 id="confirmTitle">确认操作</h3>
+        <p id="confirmMessage">您确定要执行此操作吗？</p>
+        <div class="modal-actions">
+            <button id="confirmCancelBtn" class="btn btn-secondary">取消</button>
+            <button id="confirmOkBtn" class="btn btn-primary">确定</button>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- 应用编辑/添加模态框 -->
+<div id="appFormModal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close-btn" onclick="hideAppModal()">&times;</button>
+        <h3 id="appModalTitle">添加新应用</h3>
+        <form id="appForm" class="modal-form-container">
+            <input type="text" id="appName" name="appName" placeholder="应用名称" required>
+            <input type="url" id="appUrl" name="appUrl" placeholder="应用链接 (可选)">
+            <input type="url" id="coverUrl" name="coverUrl" placeholder="封面图片链接 (可选)">
+            <!-- Sort 字段改为下拉选择框 -->
+            <select id="sort" name="sort" required>
+                <option value="安卓">安卓</option>
+                <option value="苹果">苹果</option>
+                <option value="破解">破解</option>
+                <option value="影视">影视</option>
+                <option value="漫画">漫画</option>
+                <option value="编程">编程</option>
+                <option value="其他">其他</option>
+            </select>
+            <textarea id="appContent" name="appContent" placeholder="应用描述 (可选)"></textarea>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">提交</button>
+                <button type="button" class="btn btn-secondary" onclick="hideAppModal()">取消</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 壁纸编辑/添加模态框 -->
+<div id="wallpaperFormModal" class="modal-overlay">
+    <div class="modal-content">
+        <button class="modal-close-btn" onclick="hideWallpaperModal()">&times;</button>
+        <h3 id="wallpaperModalTitle">添加新壁纸</h3>
+        <form id="wallpaperForm" class="modal-form-container">
+            <input type="text" id="wallpaperTitle" name="title" placeholder="壁纸标题" required>
+            <input type="url" id="wallpaperUrl" name="url" placeholder="壁纸图片链接" required>
+            <select id="wallpaperCategory" name="category" required>
+                <option value="landscape">风景</option>
+                <option value="anime">动漫</option>
+                <option value="game">游戏</option>
+                <option value="star">明星</option>
+                <option value="car">汽车</option>
+                <option value="animal">动物</option>
+                <option value="abstract">抽象</option>
+                <option value="nature">自然</option>
+                <option value="city">城市</option>
+                <option value="space">太空</option>
+                <option value="food">美食</option>
+                <option value="sport">运动</option>
+                <option value="music">音乐</option>
+                <option value="art">艺术</option>
+                <option value="technology">科技</option>
+                <option value="other">其他</option>
+            </select>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">提交</button>
+                <button type="button" class="btn btn-secondary" onclick="hideWallpaperModal()">取消</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 内部 JavaScript 逻辑 -->
+<script>
+    // 全局变量
+    const API_BASE_URL = 'https://app.abubu.top/'; // 确保定义了 API 基础地址
+    let currentEditingApp = null;
+    let currentEditingWallpaper = null;
+    let authToken = null; // 用于存储认证 Token
+
+    // 分页常量
+    const ITEMS_PER_PAGE = 8; // 每页显示卡片数量调整为8
+
+    // 应用列表分页状态
+    let allApps = []; // 存储所有应用数据
+    let currentAppPage = 1;
+
+    // 壁纸列表分页状态
+    let allWallpapers = []; // 存储所有壁纸数据
+    let filteredWallpapers = []; // 存储筛选后的壁纸数据
+    let currentWallpaperPage = 1;
+
+    // 页面加载完成后初始化
+    document.addEventListener('DOMContentLoaded', function() {
+        setupTabNavigation(); // 设置 Tab 导航
+        // 直接加载数据，不需要登录验证
+        loadApps();
+        loadWallpapers();
+        loadWallpaperCategories();
+    });
+
+    // ==================== 通用工具函数 ====================
+
+    /**
+     * 显示 Toast 提示消息
+     * @param {string} message - 提示内容
+     * @param {'success'|'error'|'warning'|'info'} type - 提示类型 (success, error, warning, info)
+     */
+    function showToast(message, type = 'info') {
+        const toastContainer = document.getElementById('toastContainer');
+        if (!toastContainer) {
+            console.error("Toast container not found. Please add <div id='toastContainer'></div> to your HTML.");
+            // Fallback to console log if container not found
+            console.log(`Toast (${type}): ${message}`);
+            return;
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+
+        let iconClass = '';
+        switch(type) {
+            case 'success': iconClass = 'fas fa-check-circle'; break;
+            case 'error': iconClass = 'fas fa-times-circle'; break;
+            case 'warning': iconClass = 'fas fa-exclamation-triangle'; break;
+            case 'info': default: iconClass = 'fas fa-info-circle'; break;
+        }
+
+        toast.innerHTML = `<i class="${iconClass}"></i><span>${message}</span>`;
+
+        toastContainer.appendChild(toast);
+
+        // 3秒后自动移除 Toast
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    /**
+     * 显示自定义确认弹窗
+     * @param {string} message - 确认消息
+     * @param {string} [title='确认操作'] - 弹窗标题
+     * @returns {Promise<boolean>} - 用户点击“确定”时解析为 true，点击“取消”时解析为 false
+     */
+    function showCustomConfirm(message, title = '确认操作') {
+        return new Promise((resolve) => {
+            const modalOverlay = document.getElementById('customConfirmModal');
+            if (!modalOverlay) {
+                console.error("Custom confirm modal not found. Please add <div id='customConfirmModal'></div> to your HTML.");
+                resolve(confirm(message)); // Fallback to native confirm
+                return;
+            }
+
+            const confirmTitle = document.getElementById('confirmTitle');
+            const confirmMessage = document.getElementById('confirmMessage');
+            const confirmOkBtn = document.getElementById('confirmOkBtn');
+            const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            modalOverlay.classList.add('visible'); // 显示弹窗
+
+            // 移除旧的事件监听器，防止重复绑定
+            const newConfirmOkBtn = confirmOkBtn.cloneNode(true);
+            confirmOkBtn.parentNode.replaceChild(newConfirmOkBtn, confirmOkBtn);
+            const newConfirmCancelBtn = confirmCancelBtn.cloneNode(true);
+            confirmCancelBtn.parentNode.replaceChild(newConfirmCancelBtn, confirmCancelBtn);
+
+            // 绑定新的事件监听器
+            newConfirmOkBtn.addEventListener('click', () => {
+                modalOverlay.classList.remove('visible');
+                resolve(true); // 用户点击确定
+            }, { once: true }); // 只执行一次
+
+            newConfirmCancelBtn.addEventListener('click', () => {
+                modalOverlay.classList.remove('visible');
+                resolve(false); // 用户点击取消
+            }, { once: true }); // 只执行一次
+
+            // 点击背景也关闭
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) {
+                    modalOverlay.classList.remove('visible');
+                    resolve(false); // 视为取消
+                }
+            }, { once: true });
+        });
+    }
+
+    /**
+     * API 请求封装
+     * @param {string} url - API 接口路径
+     * @param {Object} [options={}] - fetch 请求选项
+     * @returns {Promise<Object>} - API 响应数据
+     */
+    async function apiRequest(url, options = {}) {
+        // 默认请求头
+        const headers = {
+            'Content-Type': 'application/json',
+            ...options.headers // 合并自定义请求头
+        };
+
+
+
+        try {
+            const response = await fetch(API_BASE_URL + url, {
+                headers: headers,
+                ...options // 合并其他 fetch 选项 (method, body 等)
+            });
+
+            const data = await response.json();
+            if (response.ok) { // 检查 HTTP 状态码是否成功 (2xx)
+                return data;
+            } else {
+                // 如果 HTTP 状态码不是 2xx，抛出带错误消息的异常
+                const errorMsg = data.msg || `API 请求失败: ${response.status}`;
+                if (response.status === 401 || response.status === 403) {
+                    showToast('认证失败，请重新登录。', 'error');
+                    logout(); // 自动登出
+                }
+                throw new Error(errorMsg);
+            }
+        } catch (error) {
+            console.error('API请求失败:', error);
+            // 将错误传递出去，由调用者处理更具体的提示
+            throw error;
+        }
+    }
+
+    /**
+     * 将文本复制到剪贴板
+     * @param {string} text - 要复制的文本
+     */
+    function copyToClipboard(text) {
+        // 使用 document.execCommand('copy') 因为 navigator.clipboard.writeText 在一些 iframe 环境下可能受限
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed'; // 避免滚动
+        textarea.style.left = '-9999px'; // 屏幕外
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            const successful = document.execCommand('copy');
+            if (successful) {
+                showToast('链接已复制到剪贴板！', 'success');
+            } else {
+                showToast('复制失败，请手动复制。', 'error');
+            }
+        } catch (err) {
+            console.error('复制到剪贴板失败', err);
+            showToast('复制失败，请手动复制。', 'error');
+        }
+        document.body.removeChild(textarea);
+    }
+
+
+
+
+
+
+
+
+    // ==================== Tab 导航功能 (简化为只有应用管理) ====================
+    function setupTabNavigation() {
+        const desktopNavItems = document.querySelectorAll('.desktop-sidebar .nav-item');
+        const mobileNavItems = document.querySelectorAll('.mobile-bottom-nav .nav-item');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        // 统一处理导航项点击事件
+        const handleNavItemClick = (item) => {
+            const targetTab = item.dataset.tab;
+
+            // 移除所有 active 状态
+            desktopNavItems.forEach(nav => nav.classList.remove('active'));
+            mobileNavItems.forEach(nav => nav.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+
+            // 添加当前 active 状态
+            // 针对桌面和移动端各自的 nav-item 加上 active 类
+            document.querySelector(`.desktop-sidebar .nav-item[data-tab="${targetTab}"]`)?.classList.add('active');
+            document.querySelector(`.mobile-bottom-nav .nav-item[data-tab="${targetTab}"]`)?.classList.add('active');
+
+            document.getElementById(targetTab).classList.add('active');
+        };
+
+        desktopNavItems.forEach(item => {
+            item.addEventListener('click', () => handleNavItemClick(item));
+        });
+        mobileNavItems.forEach(item => {
+            item.addEventListener('click', () => handleNavItemClick(item));
+        });
+    }
+
+    // ==================== 应用管理功能 ====================
+
+    // 加载并渲染应用列表
+    async function loadApps() {
+        const container = document.getElementById('appCardsContainer');
+        container.innerHTML = `<div class="loading" style="grid-column: 1 / -1;"><i class="fas fa-spinner fa-spin"></i> 加载中...</div>`;
+        document.getElementById('appPagination').style.display = 'none';
+
+
+        try {
+            const response = await apiRequest('/app/list');
+
+            if (response.code === 200 && response.data) {
+                allApps = response.data;
+                // 按ID倒序排列
+                allApps.sort((a, b) => b.id - a.id);
+                currentAppPage = 1; // 重新加载时回到第一页
+                renderAppCards(); // 渲染第一页
+            } else {
+                container.innerHTML = `<div class="loading" style="grid-column: 1 / -1; color: var(--warning-color);">加载失败: ${response.msg || '未知错误'}</div>`;
+                showToast(`加载应用列表失败: ${response.msg || '未知错误'}`, 'warning');
+            }
+        } catch (error) {
+            console.error('加载应用列表失败:', error);
+            container.innerHTML = `<div class="loading" style="grid-column: 1 / -1; color: var(--error-color);">加载失败: ${error.message}</div>`;
+            showToast(`加载应用列表失败，请检查网络连接: ${error.message}`, 'error');
+        }
+    }
+
+    // 渲染应用卡片
+    function renderAppCards() {
+        const container = document.getElementById('appCardsContainer');
+        const totalPages = Math.ceil(allApps.length / ITEMS_PER_PAGE);
+        const startIndex = (currentAppPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        const appsToShow = allApps.slice(startIndex, endIndex);
+
+        if (appsToShow.length === 0) {
+            container.innerHTML = `<div class="loading" style="grid-column: 1 / -1;">暂无应用数据</div>`;
+            document.getElementById('appPagination').style.display = 'none'; // 隐藏分页控件
+            return;
+        } else {
+            document.getElementById('appPagination').style.display = 'flex'; // 显示分页控件
+        }
+
+        const cardsHtml = appsToShow.map(app => `
+            <div class="app-card">
+                <img src="${app.coverUrl || 'https://placehold.co/400x180/2c2c2c/a0a0a0?text=No+Image'}"
+                     alt="${app.appName || '无名称'} 封面" class="app-card-image"
+                     onerror="this.onerror=null;this.src='https://placehold.co/400x180/2c2c2c/a0a0a0?text=No+Image';">
+                <div class="app-card-content">
+                    <h4 class="app-card-title">${app.appName || '未命名应用'}</h4>
+                    <p class="app-card-meta">
+                        <i class="fas fa-tags"></i> ${app.sort || '未分类'}
+                    </p>
+                    <div class="app-card-actions">
+                        ${app.appUrl ? `<button class="btn btn-copy" onclick="copyToClipboard('${app.appUrl}')">
+                                            <i class="fas fa-copy"></i> 复制链接
+                                        </button>` : ''}
+                        <button class="btn btn-warning" onclick="showAppModal(${app.id})">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteApp(${app.id})">
+                            <i class="fas fa-trash-alt"></i> 删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        container.innerHTML = cardsHtml;
+        updateAppPaginationControls(totalPages);
+    }
+
+    // 更新应用分页控件状态
+    function updateAppPaginationControls(totalPages) {
+        document.getElementById('currentAppPageInfo').textContent = `${currentAppPage} / ${totalPages}`;
+        document.getElementById('prevAppPageBtn').disabled = currentAppPage === 1;
+        document.getElementById('nextAppPageBtn').disabled = currentAppPage === totalPages;
+    }
+
+    // 上一页 (应用)
+    function prevAppPage() {
+        if (currentAppPage > 1) {
+            currentAppPage--;
+            renderAppCards();
+        }
+    }
+
+    // 下一页 (应用)
+    function nextAppPage() {
+        const totalPages = Math.ceil(allApps.length / ITEMS_PER_PAGE);
+        if (currentAppPage < totalPages) {
+            currentAppPage++;
+            renderAppCards();
+        }
+    }
+
+
+    // 显示应用编辑/添加模态框
+    async function showAppModal(id = null) {
+        const modal = document.getElementById('appFormModal');
+        const title = document.getElementById('appModalTitle');
+        const form = document.getElementById('appForm');
+        form.reset(); // 重置表单
+
+        currentEditingApp = id; // 设置当前编辑的应用ID
+
+        if (id) {
+            title.textContent = '编辑应用';
+            try {
+                // 从已加载的 allApps 查找，避免二次请求
+                const appToEdit = allApps.find(app => app.id === id);
+                if (appToEdit) {
+                    document.getElementById('appName').value = appToEdit.appName || '';
+                    document.getElementById('appUrl').value = appToEdit.appUrl || '';
+                    document.getElementById('coverUrl').value = appToEdit.coverUrl || '';
+                    document.getElementById('sort').value = appToEdit.sort || '其他';
+                    document.getElementById('appContent').value = appToEdit.appContent || '';
+                } else {
+                    // 如果allApps中没有，再尝试请求（可能是新数据未刷新）
+                    const response = await apiRequest(`/app/get?id=${id}`);
+                    if (response.code === 200 && response.data) {
+                        const app = response.data;
+                        document.getElementById('appName').value = app.appName || '';
+                        document.getElementById('appUrl').value = app.appUrl || '';
+                        document.getElementById('coverUrl').value = app.coverUrl || '';
+                        document.getElementById('sort').value = app.sort || '其他';
+                        document.getElementById('appContent').value = app.appContent || '';
+                    } else {
+                        showToast(response.msg || '获取应用信息失败', 'error');
+                        hideAppModal();
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.error('获取应用信息失败:', error);
+                showToast(`获取应用信息失败，请检查网络连接: ${error.message}`, 'error');
+                hideAppModal();
+                return;
+            }
+        } else {
+            title.textContent = '添加新应用';
+            document.getElementById('sort').value = '安卓'; // 新增时默认选择安卓
+        }
+        modal.classList.add('visible'); // 显示模态框
+    }
+
+    // 隐藏应用编辑/添加模态框
+    function hideAppModal() {
+        const modal = document.getElementById('appFormModal');
+        modal.classList.remove('visible');
+        currentEditingApp = null; // 清除编辑状态
+        document.getElementById('appForm').reset(); // 重置表单
+        document.getElementById('appModalTitle').textContent = '添加新应用'; // 恢复标题
+    }
+
+    // 应用表单提交
+    document.getElementById('appForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const appData = {
+            appName: formData.get('appName'),
+            appUrl: formData.get('appUrl'),
+            coverUrl: formData.get('coverUrl'),
+            sort: formData.get('sort'), // sort 现在是分类字符串
+            appContent: formData.get('appContent')
+        };
+
+        try {
+            let response;
+            if (currentEditingApp) {
+                // 更新应用
+                appData.id = currentEditingApp;
+                response = await apiRequest('/app/update', {
+                    method: 'PUT',
+                    body: JSON.stringify(appData)
+                });
+            } else {
+                // 添加新应用
+                response = await apiRequest('/app/add', {
+                    method: 'POST',
+                    body: JSON.stringify(appData)
+                });
+            }
+
+            if (response.code === 200) {
+                showToast(currentEditingApp ? '应用更新成功！' : '应用添加成功！', 'success');
+                hideAppModal(); // 隐藏模态框
+                loadApps();     // 刷新列表 (会重新加载所有数据并排序分页)
+            } else {
+                showToast(response.msg || '操作失败', 'error');
+            }
+        } catch (error) {
+            console.error('应用操作失败:', error);
+            showToast(`操作失败，请检查网络连接或API响应: ${error.message}`, 'error');
+        }
+    });
+
+    // 删除应用
+    async function deleteApp(id) {
+        const confirmed = await showCustomConfirm('确定要删除这个应用吗？此操作不可恢复！', '删除确认');
+        if (!confirmed) {
+            showToast('删除操作已取消', 'info');
+            return;
+        }
+
+        try {
+            const response = await apiRequest(`/app/delete?id=${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.code === 200) {
+                showToast('应用删除成功！', 'success');
+                loadApps();      // 刷新列表 (会重新加载所有数据并排序分页)
+            } else {
+                showToast(response.msg || '删除失败', 'error');
+            }
+        } catch (error) {
+            console.error('删除应用失败:', error);
+            showToast(`删除失败，请检查网络连接: ${error.message}`, 'error');
+        }
+    }
+
+    // ==================== 壁纸管理功能 ====================
+
+    // 加载并渲染壁纸列表
+    async function loadWallpapers() {
+        const container = document.getElementById('wallpaperCardsContainer');
+        container.innerHTML = `<div class="loading" style="grid-column: 1 / -1;"><i class="fas fa-spinner fa-spin"></i> 加载中...</div>`;
+        document.getElementById('wallpaperPagination').style.display = 'none';
+
+        try {
+            const response = await apiRequest('/wallpaper/list');
+
+            if (response.code === 200 && response.data) {
+                allWallpapers = response.data;
+                // 按ID倒序排列
+                allWallpapers.sort((a, b) => b.id - a.id);
+                filteredWallpapers = [...allWallpapers]; // 初始时显示所有壁纸
+                currentWallpaperPage = 1; // 重新加载时回到第一页
+                renderWallpaperCards(); // 渲染第一页
+            } else {
+                container.innerHTML = `<div class="loading" style="grid-column: 1 / -1; color: var(--warning-color);">加载失败: ${response.msg || '未知错误'}</div>`;
+                showToast(`加载壁纸列表失败: ${response.msg || '未知错误'}`, 'warning');
+            }
+        } catch (error) {
+            console.error('加载壁纸列表失败:', error);
+            container.innerHTML = `<div class="loading" style="grid-column: 1 / -1; color: var(--error-color);">加载失败: ${error.message}</div>`;
+            showToast(`加载壁纸列表失败，请检查网络连接: ${error.message}`, 'error');
+        }
+    }
+
+    // 渲染壁纸卡片
+    function renderWallpaperCards() {
+        const container = document.getElementById('wallpaperCardsContainer');
+        const totalPages = Math.ceil(filteredWallpapers.length / ITEMS_PER_PAGE);
+        const startIndex = (currentWallpaperPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        const wallpapersToShow = filteredWallpapers.slice(startIndex, endIndex);
+
+        if (wallpapersToShow.length === 0) {
+            container.innerHTML = `<div class="loading" style="grid-column: 1 / -1;">暂无壁纸数据</div>`;
+            document.getElementById('wallpaperPagination').style.display = 'none'; // 隐藏分页控件
+            return;
+        } else {
+            document.getElementById('wallpaperPagination').style.display = 'flex'; // 显示分页控件
+        }
+
+        const cardsHtml = wallpapersToShow.map(wallpaper => `
+            <div class="app-card">
+                <img src="${wallpaper.url || 'https://placehold.co/400x180/2c2c2c/a0a0a0?text=No+Image'}"
+                     alt="${wallpaper.title || '无标题'} 壁纸" class="app-card-image"
+                     onerror="this.onerror=null;this.src='https://placehold.co/400x180/2c2c2c/a0a0a0?text=No+Image';">
+                <div class="app-card-content">
+                    <h4 class="app-card-title">${wallpaper.title || '未命名壁纸'}</h4>
+                    <p class="app-card-meta">
+                        <i class="fas fa-tags"></i> ${wallpaper.category || '未分类'}
+                    </p>
+                    <div class="app-card-actions">
+                        <button class="btn btn-copy" onclick="copyToClipboard('${wallpaper.url}')">
+                            <i class="fas fa-copy"></i> 复制链接
+                        </button>
+                        <button class="btn btn-warning" onclick="showWallpaperModal(${wallpaper.id})">
+                            <i class="fas fa-edit"></i> 编辑
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteWallpaper(${wallpaper.id})">
+                            <i class="fas fa-trash-alt"></i> 删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        container.innerHTML = cardsHtml;
+        updateWallpaperPaginationControls(totalPages);
+    }
+
+    // 更新壁纸分页控件状态
+    function updateWallpaperPaginationControls(totalPages) {
+        document.getElementById('currentWallpaperPageInfo').textContent = `${currentWallpaperPage} / ${totalPages}`;
+        document.getElementById('prevWallpaperPageBtn').disabled = currentWallpaperPage === 1;
+        document.getElementById('nextWallpaperPageBtn').disabled = currentWallpaperPage === totalPages;
+    }
+
+    // 上一页 (壁纸)
+    function prevWallpaperPage() {
+        if (currentWallpaperPage > 1) {
+            currentWallpaperPage--;
+            renderWallpaperCards();
+        }
+    }
+
+    // 下一页 (壁纸)
+    function nextWallpaperPage() {
+        const totalPages = Math.ceil(filteredWallpapers.length / ITEMS_PER_PAGE);
+        if (currentWallpaperPage < totalPages) {
+            currentWallpaperPage++;
+            renderWallpaperCards();
+        }
+    }
+
+    // 加载壁纸分类列表
+    async function loadWallpaperCategories() {
+
+        try {
+            const response = await apiRequest('/wallpaper/categoryMappings');
+            if (response.code === 200 && response.data) {
+                const categoryFilter = document.getElementById('wallpaperCategoryFilter');
+                // 保存当前选中的值
+                const currentValue = categoryFilter.value;
+
+                // 清空并重新填充选项
+                categoryFilter.innerHTML = '<option value="">全部分类</option>';
+
+                // response.data 是一个 {code: name} 的映射对象
+                Object.entries(response.data).forEach(([code, name]) => {
+                    const option = document.createElement('option');
+                    option.value = code;
+                    option.textContent = name;
+                    categoryFilter.appendChild(option);
+                });
+
+                // 恢复之前选中的值
+                categoryFilter.value = currentValue;
+            }
+        } catch (error) {
+            console.error('加载分类列表失败:', error);
+        }
+    }
+
+    // 按分类筛选壁纸
+    async function filterWallpapersByCategory() {
+        const selectedCategoryCode = document.getElementById('wallpaperCategoryFilter').value;
+
+        if (selectedCategoryCode === '') {
+            // 显示所有壁纸
+            try {
+                const response = await apiRequest('/wallpaper/list');
+                if (response.code === 200 && response.data) {
+                    allWallpapers = response.data;
+                    allWallpapers.sort((a, b) => b.id - a.id);
+                    filteredWallpapers = [...allWallpapers];
+                }
+            } catch (error) {
+                console.error('加载所有壁纸失败:', error);
+                filteredWallpapers = [...allWallpapers];
+            }
+        } else {
+            // 按分类代码筛选
+            try {
+                const response = await apiRequest(`/wallpaper/categoryCode?code=${selectedCategoryCode}`);
+                if (response.code === 200 && response.data) {
+                    filteredWallpapers = response.data;
+                    filteredWallpapers.sort((a, b) => b.id - a.id);
+                } else {
+                    filteredWallpapers = [];
+                }
+            } catch (error) {
+                console.error('按分类筛选失败:', error);
+                filteredWallpapers = [];
+            }
+        }
+
+        currentWallpaperPage = 1; // 重置到第一页
+        renderWallpaperCards();
+    }
+
+    // 显示壁纸编辑/添加模态框
+    async function showWallpaperModal(id = null) {
+        const modal = document.getElementById('wallpaperFormModal');
+        const title = document.getElementById('wallpaperModalTitle');
+        const form = document.getElementById('wallpaperForm');
+        form.reset(); // 重置表单
+
+        currentEditingWallpaper = id; // 设置当前编辑的壁纸ID
+
+        if (id) {
+            title.textContent = '编辑壁纸';
+            try {
+                // 从已加载的 allWallpapers 查找，避免二次请求
+                const wallpaperToEdit = allWallpapers.find(wallpaper => wallpaper.id === id);
+                if (wallpaperToEdit) {
+                    document.getElementById('wallpaperTitle').value = wallpaperToEdit.title || '';
+                    document.getElementById('wallpaperUrl').value = wallpaperToEdit.url || '';
+                    document.getElementById('wallpaperCategory').value = wallpaperToEdit.category || '其他';
+                    showToast('正在编辑壁纸，修改后点击"提交"', 'info');
+                } else {
+                    // 如果allWallpapers中没有，再尝试请求
+                    const response = await apiRequest(`/wallpaper/get?id=${id}`);
+                    if (response.code === 200 && response.data) {
+                        const wallpaper = response.data;
+                        document.getElementById('wallpaperTitle').value = wallpaper.title || '';
+                        document.getElementById('wallpaperUrl').value = wallpaper.url || '';
+                        document.getElementById('wallpaperCategory').value = wallpaper.category || '其他';
+                        showToast('正在编辑壁纸，修改后点击"提交"', 'info');
+                    } else {
+                        showToast(response.msg || '获取壁纸信息失败', 'error');
+                        hideWallpaperModal();
+                        return;
+                    }
+                }
+            } catch (error) {
+                console.error('获取壁纸信息失败:', error);
+                showToast(`获取壁纸信息失败，请检查网络连接: ${error.message}`, 'error');
+                hideWallpaperModal();
+                return;
+            }
+        } else {
+            title.textContent = '添加新壁纸';
+            document.getElementById('wallpaperCategory').value = 'landscape'; // 新增时默认选择风景
+            showToast('正在添加新壁纸，填写信息后点击"提交"', 'info');
+        }
+        modal.classList.add('visible'); // 显示模态框
+    }
+
+    // 隐藏壁纸编辑/添加模态框
+    function hideWallpaperModal() {
+        const modal = document.getElementById('wallpaperFormModal');
+        modal.classList.remove('visible');
+        currentEditingWallpaper = null; // 清除编辑状态
+        document.getElementById('wallpaperForm').reset(); // 重置表单
+        document.getElementById('wallpaperModalTitle').textContent = '添加新壁纸'; // 恢复标题
+    }
+
+    // 壁纸表单提交
+    document.getElementById('wallpaperForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+        const wallpaperData = {
+            title: formData.get('title'),
+            url: formData.get('url'),
+            category: formData.get('category')
+        };
+
+        try {
+            let response;
+            if (currentEditingWallpaper) {
+                // 更新壁纸
+                wallpaperData.id = currentEditingWallpaper;
+                response = await apiRequest('/wallpaper/update', {
+                    method: 'PUT',
+                    body: JSON.stringify(wallpaperData)
+                });
+            } else {
+                // 添加新壁纸
+                response = await apiRequest('/wallpaper/add', {
+                    method: 'POST',
+                    body: JSON.stringify(wallpaperData)
+                });
+            }
+
+            if (response.code === 200) {
+                showToast(currentEditingWallpaper ? '壁纸更新成功！' : '壁纸添加成功！', 'success');
+                hideWallpaperModal(); // 隐藏模态框
+                loadWallpapers();     // 刷新列表
+                loadWallpaperCategories(); // 刷新分类列表
+            } else {
+                showToast(response.msg || '操作失败', 'error');
+            }
+        } catch (error) {
+            console.error('壁纸操作失败:', error);
+            showToast(`操作失败，请检查网络连接或API响应: ${error.message}`, 'error');
+        }
+    });
+
+    // 删除壁纸
+    async function deleteWallpaper(id) {
+        const confirmed = await showCustomConfirm('确定要删除这张壁纸吗？此操作不可恢复！', '删除确认');
+        if (!confirmed) {
+            showToast('删除操作已取消', 'info');
+            return;
+        }
+
+        try {
+            const response = await apiRequest(`/wallpaper/delete?id=${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.code === 200) {
+                showToast('壁纸删除成功！', 'success');
+                loadWallpapers();      // 刷新列表
+                loadWallpaperCategories(); // 刷新分类列表
+            } else {
+                showToast(response.msg || '删除失败', 'error');
+            }
+        } catch (error) {
+            console.error('删除壁纸失败:', error);
+            showToast(`删除失败，请检查网络连接: ${error.message}`, 'error');
+        }
+    }
+</script>
+</body>
+</html>
